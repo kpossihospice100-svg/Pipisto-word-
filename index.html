@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PIPISTO WORLD — Messagerie, Actualités & Réseau Social</title>
+  <style>
+    :root {
+      --green: #008069;
+      --green-dark: #006654;
+      --blue: #1877f2;
+      --bg: #f0f2f5;
+      --card: #ffffff;
+      --text: #111b21;
+      --muted: #667781;
+      --border: #e9edef;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .hidden { display: none !important; }
+    .app-shell { max-width: 520px; margin: 0 auto; min-height: 100vh; background: var(--card); display: flex; flex-direction: column; box-shadow: 0 0 20px rgba(0,0,0,0.08); }
+    header { background: var(--green); color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
+    header h1 { margin: 0; font-size: 18px; letter-spacing: 0.4px; }
+    .badge { font-size: 11px; background: rgba(255,255,255,0.2); padding: 4px 8px; border-radius: 12px; }
+    .card { padding: 18px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #ccd0d5; border-radius: 8px; font-size: 14px; }
+    button { background: var(--green); color: #fff; border: none; padding: 11px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; }
+    button.secondary { background: var(--blue); }
+    button.outline { background: transparent; color: var(--green); border: 1px solid var(--green); }
+    .step-box { background: #f8fafb; border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .nav-tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--border); background: #fff; position: sticky; bottom: 0; }
+    .nav-tabs button { background: transparent; color: var(--muted); border-radius: 0; padding: 10px 4px; font-size: 12px; }
+    .nav-tabs button.active { color: var(--green); border-top: 3px solid var(--green); font-weight: 700; }
+    .content { flex: 1; padding: 12px; overflow-y: auto; }
+    .chat-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .msg { max-width: 82%; padding: 9px 12px; border-radius: 12px; background: #f0f2f5; font-size: 14px; }
+    .msg.mine { align-self: flex-end; background: #d9fdd3; }
+    .msg-meta { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+    .composer { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+    .attach-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+    .attach-item { background: #f5f7f8; border: 1px solid var(--border); border-radius: 10px; padding: 8px 4px; text-align: center; font-size: 11px; cursor: pointer; }
+    .post-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #fff; }
+    .menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .menu-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-weight: 600; font-size: 13px; background: #fafafa; }
+    .status-bar { font-size: 12px; padding: 6px 12px; background: #eef7f5; color: #005c4b; display: flex; justify-content: space-between; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <header>
+    <h1>PIPISTO WORLD</h1>
+    <span class="badge" id="netBadge">Mode Hybride</span>
+  </header>
+  <div class="status-bar">
+    <span id="userHeader">Non connecté</span>
+    <span id="dataCounter">Conso: 0.0 Ko</span>
+  </div>
+
+  <!-- INSCRIPTION EN 4 ETAPES -->
+  <div id="onboardingView" class="card">
+    <div id="step1" class="step-box">
+      <h3>1. Choisissez votre langue</h3>
+      <select id="langSelect">
+        <option value="fr">Français</option>
+        <option value="en">English</option>
+        <option value="fon">Fongbé</option>
+        <option value="ped">Pédah</option>
+        <option value="yo">Yorùbá</option>
+        <option value="ar">العربية (Arabe)</option>
+        <option value="es">Español</option>
+        <option value="pt">Português</option>
+        <option value="zh">中文 (Chinois)</option>
+      </select>
+      <button style="width:100%;margin-top:12px" onclick="goStep(2)">Continuer</button>
+    </div>
+
+    <div id="step2" class="step-box hidden">
+      <h3>2. Vérification SMS ou Gmail</h3>
+      <label>Mode de vérification</label>
+      <select id="verifyMethod">
+        <option value="sms">Numéro de téléphone (SMS international)</option>
+        <option value="gmail">Compte Gmail</option>
+      </select>
+      <label>Indicatif pays + Numéro ou Adresse Gmail</label>
+      <input id="contactInput" placeholder="Ex: +229 0140049660 ou nom@gmail.com" />
+      <button class="outline" style="width:100%;margin-top:8px" onclick="sendCode()">Envoyer le code</button>
+      <p id="demoCodeInfo" style="font-size:12px;color:#008069;margin:6px 0;"></p>
+      <label>Code à 6 chiffres</label>
+      <input id="otpInput" placeholder="123456" maxlength="6" />
+      <button style="width:100%;margin-top:10px" onclick="verifyOtp()">Valider le code</button>
+    </div>
+
+    <div id="step3" class="step-box hidden">
+      <h3>3. Votre Profil Complet</h3>
+      <label>Nom et Prénom</label>
+      <input id="fullNameInput" placeholder="Ex: KPOSSI Anselme Hospice" />
+      <label>Date, mois et année de naissance</label>
+      <input id="birthInput" type="date" />
+      <label>Photo de profil</label>
+      <input id="avatarInput" type="file" accept="image/*" />
+      <button style="width:100%;margin-top:12px" onclick="completeProfile()">Enregistrer et accéder</button>
+    </div>
+
+    <div id="step4" class="step-box hidden">
+      <h3>Bienvenue sur PIPISTO WORLD !</h3>
+      <p id="welcomeText"></p>
+      <button style="width:100%" onclick="enterPlatform()">Entrer dans la plateforme</button>
+    </div>
+  </div>
+
+  <!-- APPLICATION PRINCIPALE -->
+  <div id="mainView" class="content hidden">
+    <!-- TAB DISCUSSIONS -->
+    <div id="tabDiscussions">
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <select id="roomSelect" onchange="switchRoom()">
+          <option value="general">Salon Général (Tous les amis)</option>
+          <option value="chantier">Groupe Chantiers & BTP</option>
+          <option value="famille">Team Soutien & Famille</option>
+        </select>
+        <button class="outline" onclick="syncNow()">Sync</button>
+      </div>
+      <div id="chatMessages" class="chat-list"></div>
+      <div class="composer">
+        <input id="msgInput" placeholder="Écrire un message..." onkeydown="if(event.key==='Enter') sendMessage()" />
+        <button onclick="sendMessage()">Envoyer</button>
+        <button class="secondary" id="voiceBtn" onclick="toggleVoice()">🎤</button>
+      </div>
+      <div class="attach-grid">
+        <div class="attach-item" onclick="sendAttachment('Galerie')">🖼️ Galerie</div>
+        <div class="attach-item" onclick="sendAttachment('Caméra')">📷 Caméra</div>
+        <div class="attach-item" onclick="sendAttachment('Localisation')">📍 Position</div>
+        <div class="attach-item" onclick="sendAttachment('Contact')">👤 Contact</div>
+        <div class="attach-item" onclick="sendAttachment('Document / Dossier')">📄 Dossier</div>
+        <div class="attach-item" onclick="sendAttachment('Sondage')">📊 Sondage</div>
+        <div class="attach-item" onclick="sendAttachment('Événement')">📅 Événement</div>
+        <div class="attach-item" onclick="sendAttachment('Image IA')">✨ Image IA</div>
+      </div>
+    </div>
+
+    <!-- TAB ACTUS & PAYS -->
+    <div id="tabActus" class="hidden">
+      <h3>Actualités du Pays & Statuts</h3>
+      <div class="step-box">
+        <select id="postCat">
+          <option>Actualité Nationale (Bénin)</option>
+          <option>Statut Vidéo / Photo</option>
+          <option>Annonce & Opportunité</option>
+        </select>
+        <textarea id="postInput" rows="2" placeholder="Publier une actualité ou un statut..." style="margin-top:6px"></textarea>
+        <button style="width:100%;margin-top:6px" onclick="publishPost()">Publier</button>
+      </div>
+      <div id="postsList"></div>
+    </div>
+
+    <!-- TAB COMMUNAUTES -->
+    <div id="tabCommunautes" class="hidden">
+      <h3>Communautés & Membres</h3>
+      <div id="usersList"></div>
+    </div>
+
+    <!-- TAB MENU COMPLET -->
+    <div id="tabMenu" class="hidden">
+      <h3>Menu PIPISTO WORLD</h3>
+      <div class="menu-grid">
+        <div class="menu-card">📊 Tableau de bord</div>
+        <div class="menu-card" onclick="openTab('Discussions')">💬 Messages</div>
+        <div class="menu-card" onclick="openTab('Communautes')">👥 Groupes</div>
+        <div class="menu-card" onclick="openTab('Communautes')">🤝 Ami(e)s</div>
+        <div class="menu-card" onclick="openTab('Actus')">🎬 Reels & Vidéos</div>
+        <div class="menu-card">🏪 Marketplace</div>
+        <div class="menu-card">🤖 Pipisto AI</div>
+        <div class="menu-card">🚩 Pages</div>
+        <div class="menu-card">🔖 Enregistrements</div>
+        <div class="menu-card">🕒 Souvenirs</div>
+        <div class="menu-card">🎂 Anniversaires</div>
+        <div class="menu-card">📅 Événements</div>
+        <div class="menu-card">📢 Espace Pubs</div>
+        <div class="menu-card" onclick="openTab('Actus')">📰 Fils d'actualité</div>
+      </div>
+      <button class="outline" style="width:100%;margin-top:14px" onclick="logout()">Changer de compte / Déconnexion</button>
+    </div>
+  </div>
+
+  <nav id="bottomNav" class="nav-tabs hidden">
+    <button id="navDiscussions" class="active" onclick="openTab('Discussions')">Discussions</button>
+    <button id="navActus" onclick="openTab('Actus')">Actus</button>
+    <button id="navCommunautes" onclick="openTab('Communautes')">Communautés</button>
+    <button id="navMenu" onclick="openTab('Menu')">Menu</button>
+  </nav>
+</div>
+
+<script>
+  const API_BASE = window.location.origin.startsWith('http') ? window.location.origin : 'http://localhost:3000';
+  let currentUser = JSON.parse(localStorage.getItem('pw_user') || 'null');
+  let generatedOtp = '';
+  let lastMsgTs = 0;
+  let bytesUsed = 0;
+  let mediaRecorder = null;
+  let audioChunks = [];
+
+  function trackBytes(obj) {
+    bytesUsed += new Blob([JSON.stringify(obj)]).size;
+    document.getElementById('dataCounter').textContent = 'Conso: ' + (bytesUsed / 1024).toFixed(1) + ' Ko';
+  }
+
+  function goStep(n) {
+    [1,2,3,4].forEach(i => document.getElementById('step' + i).classList.add('hidden'));
+    document.getElementById('step' + n).classList.remove('hidden');
+  }
+
+  function sendCode() {
+    const contact = document.getElementById('contactInput').value.trim();
+    if (!contact) return alert('Entrez votre numéro ou Gmail.');
+    generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+    document.getElementById('demoCodeInfo').textContent = 'Code de vérification généré : ' + generatedOtp;
+  }
+
+  function verifyOtp() {
+    const code = document.getElementById('otpInput').value.trim();
+    if (!generatedOtp || code !== generatedOtp) return alert('Code invalide.');
+    goStep(3);
+  }
+
+  async function completeProfile() {
+    const full_name = document.getElementById('fullNameInput').value.trim();
+    const birth_date = document.getElementById('birthInput').value;
+    const phone_or_email = document.getElementById('contactInput').value.trim();
+    const language = document.getElementById('langSelect').value;
+    if (!full_name) return alert('Entrez votre nom et prénom.');
+
+    const payload = {
+      id: 'usr_' + Date.now(),
+      full_name,
+      phone_or_email,
+      birth_date,
+      language
+    };
+
+    try {
+      const res = await fetch(API_BASE + '/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      currentUser = data.user || payload;
+      trackBytes(data);
+    } catch {
+      currentUser = payload;
+    }
+
+    localStorage.setItem('pw_user', JSON.stringify(currentUser));
+    document.getElementById('welcomeText').textContent =
+      `Bienvenue ${currentUser.full_name} ! Votre compte est prêt pour discuter en mode éco-Mo ou hors-ligne local.`;
+    goStep(4);
+  }
+
+  function enterPlatform() {
+    document.getElementById('onboardingView').classList.add('hidden');
+    document.getElementById('mainView').classList.remove('hidden');
+    document.getElementById('bottomNav').classList.remove('hidden');
+    document.getElementById('userHeader').textContent = currentUser.full_name;
+    syncNow();
+    loadPosts();
+    loadUsers();
+    setInterval(syncNow, 4000);
+  }
+
+  function openTab(name) {
+    ['Discussions','Actus','Communautes','Menu'].forEach(t => {
+      document.getElementById('tab' + t).classList.add('hidden');
+      document.getElementById('nav' + t).classList.remove('active');
+    });
+    document.getElementById('tab' + name).classList.remove('hidden');
+    document.getElementById('nav' + name).classList.add('active');
+    if (name === 'Actus') loadPosts();
+    if (name === 'Communautes') loadUsers();
+  }
+
+  function switchRoom() {
+    lastMsgTs = 0;
+    document.getElementById('chatMessages').innerHTML = '';
+    syncNow();
+  }
+
+  function renderMessage(m) {
+    if (document.getElementById(m.id)) return;
+    const box = document.getElementById('chatMessages');
+    const div = document.createElement('div');
+    div.id = m.id;
+    div.className = 'msg' + (currentUser && m.sender_id === currentUser.id ? ' mine' : '');
+    const time = new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    div.innerHTML = `<div class="msg-meta">${m.sender_name} • ${time}</div><div>${escapeHtml(m.body)}</div>`;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function sendMessage(customBody, msgType = 'text') {
+    const input = document.getElementById('msgInput');
+    const body = customBody || input.value.trim();
+    if (!body || !currentUser) return;
+    if (!customBody) input.value = '';
+
+    const msg = {
+      id: 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      conversation_id: document.getElementById('roomSelect').value,
+      sender_id: currentUser.id,
+      sender_name: currentUser.full_name,
+      body,
+      msg_type: msgType,
+      created_at: Date.now()
+    };
+
+    renderMessage(msg);
+    saveLocalQueue(msg);
+
+    try {
+      const res = await fetch(API_BASE + '/api/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(msg)
+      });
+      if (res.ok) {
+        removeLocalQueue(msg.id);
+        trackBytes(msg);
+      }
+    } catch {}
+  }
+
+  function sendAttachment(type) {
+    sendMessage(`[Pièce jointe : ${type}]`, 'attachment');
+  }
+
+  async function toggleVoice() {
+    const btn = document.getElementById('voiceBtn');
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+      mediaRecorder.stop();
+      btn.textContent = '🎤';
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorder = new MediaRecorder(stream);
+      audioChunks = [];
+      mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+      mediaRecorder.onstop = () => {
+        sendMessage('🎤 Message vocal envoyé (' + Math.max(1, audioChunks.length) + ' sec)', 'voice');
+        stream.getTracks().forEach(t => t.stop());
+      };
+      mediaRecorder.start();
+      btn.textContent = '⏹️';
+    } catch {
+      sendMessage('🎤 Note vocale simulée (micro non autorisé)', 'voice');
+    }
+  }
+
+  async function syncNow() {
+    flushLocalQueue();
+    const conv = document.getElementById('roomSelect').value;
+    try {
+      const res = await fetch(`${API_BASE}/api/messages?conversation_id=${encodeURIComponent(conv)}&since=${lastMsgTs}`);
+      const data = await res.json();
+      document.getElementById('netBadge').textContent = 'Connecté (Éco Mo)';
+      if (data.messages && data.messages.length) {
+        trackBytes(data);
+        data.messages.forEach(m => {
+          renderMessage(m);
+          if (m.created_at > lastMsgTs) lastMsgTs = m.created_at;
+        });
+      }
+    } catch {
+      document.getElementById('netBadge').textContent = 'Hors-ligne (Local)';
+    }
+  }
+
+  function saveLocalQueue(msg) {
+    const q = JSON.parse(localStorage.getItem('pw_queue') || '[]');
+    q.push(msg);
+    localStorage.setItem('pw_queue', JSON.stringify(q));
+  }
+
+  function removeLocalQueue(id) {
+    const q = JSON.parse(localStorage.getItem('pw_queue') || '[]').filter(m => m.id !== id);
+    localStorage.setItem('pw_queue', JSON.stringify(q));
+  }
+
+  async function flushLocalQueue() {
+    const q = JSON.parse(localStorage.getItem('pw_queue') || '[]');
+    for (const msg of q) {
+      try {
+        const res = await fetch(API_BASE + '/api/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(msg)
+        });
+        if (res.ok) removeLocalQueue(msg.id);
+      } catch {}
+    }
+  }
+
+  async function publishPost() {
+    const content = document.getElementById('postInput').value.trim();
+    const category = document.getElementById('postCat').value;
+    if (!content || !currentUser) return;
+    document.getElementById('postInput').value = '';
+    const post = {
+      id: 'post_' + Date.now(),
+      author_id: currentUser.id,
+      author_name: currentUser.full_name,
+      category,
+      content,
+      created_at: Date.now()
+    };
+    try {
+      await fetch(API_BASE + '/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(post)
+      });
+      loadPosts();
+    } catch {}
+  }
+
+  async function loadPosts() {
+    const box = document.getElementById('postsList');
+    try {
+      const res = await fetch(API_BASE + '/api/posts');
+      const data = await res.json();
+      box.innerHTML = (data.posts || []).map(p => `
+        <div class="post-card">
+          <div style="font-size:12px;color:#008069;font-weight:700">${escapeHtml(p.category)}</div>
+          <div style="font-weight:700;margin:3px 0">${escapeHtml(p.author_name)}</div>
+          <div>${escapeHtml(p.content)}</div>
+        </div>
+      `).join('') || '<p style="color:#667781">Aucune actualité publiée pour le moment.</p>';
+    } catch {
+      box.innerHTML = '<p style="color:#667781">Démarrez le serveur Node.js pour voir les actualités partagées.</p>';
+    }
+  }
+
+  async function loadUsers() {
+    const box = document.getElementById('usersList');
+    try {
+      const res = await fetch(API_BASE + '/api/users');
+      const data = await res.json();
+      box.innerHTML = (data.users || []).map(u => `
+        <div class="post-card">
+          <strong>${escapeHtml(u.full_name)}</strong>
+          <div style="font-size:12px;color:#667781">Langue : ${escapeHtml(u.language)}</div>
+        </div>
+      `).join('');
+    } catch {}
+  }
+
+  function logout() {
+    localStorage.removeItem('pw_user');
+    location.reload();
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+  }
+
+  if (currentUser) enterPlatform();
+</script>
+</body>
+</html>
